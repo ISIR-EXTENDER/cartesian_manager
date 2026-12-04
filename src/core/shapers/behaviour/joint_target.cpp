@@ -76,7 +76,7 @@ namespace manager_core
       return false;
     }
     std::cout << active_target_.name << std::endl;
-    active_target_.positions = robot_positions; // copie
+    active_target_.positions = robot_positions; // copy
     if (active_target_.name == "wrist_return")
     {
       if (robot_positions[3] < -(M_PI / 2))
@@ -122,7 +122,7 @@ namespace manager_core
   bool JointTarget::hasTarget(const std::string &name) const
   {
     return joint_targets_.find(name) !=
-           joint_targets_.end(); // True si name est dans joint_targets_, faux sinon
+           joint_targets_.end(); // True if name is in joint_targets_, false otherwise
   }
 
   bool JointTarget::isActive() const
@@ -159,14 +159,18 @@ namespace manager_core
 
   const JointTargetCommand *JointTarget::activeTarget() const
   {
-    // TODO : verifier si isActive et si hasTarget(active_target_name)
+    if (!isActive_ || !hasTarget(active_target_.name))
+    {
+      return nullptr;
+    }
+
     const auto it = joint_targets_.find(active_target_.name);
     if (it == joint_targets_.end())
     {
       return nullptr;
     }
 
-    return &it->second; //
+    return &it->second;
   }
 
   JointVelocityCommand JointTarget::getJointVelocityCommand(const RobotContext &context)
@@ -241,7 +245,7 @@ namespace manager_core
       }
     }
 
-    velocity_command.joint_names = config_.joint_names; // Joint names par defaut [q1 -> q6-7]
+    velocity_command.joint_names = config_.joint_names; // Joint names by default [q1 -> q6-7]
     velocity_command.joint_speed = target_velocity;
 
     return velocity_command;

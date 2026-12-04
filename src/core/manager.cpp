@@ -234,7 +234,7 @@ namespace manager_core
     if (!active && joint_target_.activeTargetName() == "joint_sliders")
       return joint_target_.setUnactive();
 
-    if (!joint_target_.setActiveTarget("joint_sliders")) // essaye de setActiveTarget joint_sliders
+    if (!joint_target_.setActiveTarget("joint_sliders")) // try to setActiveTarget joint_sliders
       return false;
     
     joint_target_.update(joints);
@@ -329,7 +329,7 @@ namespace manager_core
   {
     if (behaviour_state_ == Behaviours::JOINT_TARGET)
     { 
-      RobotContext r; //TODO dégager la variable inutilede isComplete
+      RobotContext r;
       if(joint_target_.isComplete(r)) {
         setMode("behaviour/passthrough");
         return JointVelocityCommand{};

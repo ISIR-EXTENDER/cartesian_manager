@@ -189,7 +189,6 @@ namespace ros_cartesian_manager
         target.positions = Eigen::Map<const Eigen::VectorXd>(
             positions.data() + first_position, static_cast<Eigen::Index>(joint_count));
 
-        // target.positions.assign(first, last);
         targets.push_back(std::move(target));
       }
 

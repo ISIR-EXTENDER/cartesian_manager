@@ -22,9 +22,8 @@ namespace ros_cartesian_manager
 {
   namespace
   {
-    constexpr const char *kOutputCommandPublisher = "output_command"; // correspond au param du YAML
-    constexpr const char *kJointTargetCommandPublisher =
-        "joint_target_command"; // a rename en velocity
+    constexpr const char *kOutputCommandPublisher = "output_command"; // fit YAML params
+    constexpr const char *kJointTargetCommandPublisher = "joint_target_command";
     constexpr const char *kStatusPublisher = "status";
     constexpr const char *kBehaviourPassthroughMode = "behaviour/passthrough";
     constexpr const char *kJointTargetModePrefix = "behaviour/joint_target/";
@@ -644,9 +643,9 @@ namespace ros_cartesian_manager
     if (joint_target_request)
     {
 
-      // Lire le nom de la target et la mettre en activeTraget
+      // Read the name of the target and try to set activeTarget to it
       std::string joint_target_name = normalized_mode_request.substr(
-          strlen(kJointTargetModePrefix)); // extrait home ou wrist_return du msg normalise
+          strlen(kJointTargetModePrefix)); // extract home or wrist_return from the normalized message
 
       manager_.setJointTarget(joint_target_name, robot_context_);
       RCLCPP_INFO(get_logger(), "Target : %s", joint_target_name.c_str());
