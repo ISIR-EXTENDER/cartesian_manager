@@ -64,6 +64,8 @@ namespace manager_core
         .configure(config.pose_targets);
     static_cast<JointTarget &>(*behaviours_.at(Behaviours::JOINT_TARGET)).configure(config.joint_targets);
     rate_limiter_.setConfig(config.rate_limiter);
+    const auto joint_target = behaviours_.find(Behaviours::JOINT_TARGET);
+    joint_target_ = static_cast<JointTarget &>(*joint_target->second);
   }
 
   void Manager::addInputChannel(InputSource source, double timeout_sec, bool enabled)
