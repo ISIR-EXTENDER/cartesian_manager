@@ -581,11 +581,11 @@ namespace ros_cartesian_manager
                    "jointTargetSlidersSubscriberCallback : Empty payload msg -> buttons");
       return;
     }
-
-    if (msg.axes.size() == 0)
+    
+    if (msg.axes.size() != robot_context_.joint_names.size())
     {
       RCLCPP_ERROR(get_logger(),
-                   "jointTargetSlidersSubscriberCallback : Empty payload msg -> axes");
+                   "jointTargetSlidersSubscriberCallback : Wrong size of payload msg -> axes");
       return;
     }
 
