@@ -24,11 +24,11 @@ namespace manager_core
     Eigen::VectorXd joint_speed;
   };
 
-  struct JointTargetConfig // Bibliothèque de positions articulaires et des paramètres
+  struct JointTargetConfig 
   {
-    std::vector<std::string> joint_names;      // référence des noms des joints q1, q2, ...
-    std::vector<std::string> target_names;     // "home", ...
-    std::vector<JointTargetCommand> positions; // Positions articulaires associées
+    std::vector<std::string> joint_names;    
+    std::vector<std::string> target_names;     
+    std::vector<JointTargetCommand> positions; 
     double velocity_gain;
     double max_velocity;
     double position_tolerance;

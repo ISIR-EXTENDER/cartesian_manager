@@ -181,7 +181,7 @@ namespace manager_core
           return false;
         }
 
-        if (!jointTargetByName(parts[2])) // TODO changer
+        if (!jointTargetByName(parts[2]))
         {
           return false;
         }

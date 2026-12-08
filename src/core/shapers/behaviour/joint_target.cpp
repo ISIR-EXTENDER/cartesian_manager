@@ -222,7 +222,7 @@ namespace manager_core
     }
 
     if (error.lpNorm<Eigen::Infinity>() <= config_.position_tolerance)
-    { // Calcule la norme infinie de error et compare avec la tolerance
+    {
       isActive_ = false;
       return velocity_command;
       std::cout << "Joint target reached; returning to Cartesian QP control." << std::endl;
