@@ -6,6 +6,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <regex>
 
 namespace manager_core
 {
@@ -225,8 +226,27 @@ namespace manager_core
     if (!joint_target_.setActiveTarget(target_name) || context.joint_positions.size() == 0) // try to setActiveTarget
       return false;
 
+    
+    static const std::regex joint_name_pattern(R"(joint_(\d+))"); 
+
+    Eigen::VectorXd robot_positions(context.joint_positions.size());
+
+    for (std::size_t i = 0; i < context.joint_names.size(); ++i)
+    {
+      std::smatch match;
+      if (std::regex_search(context.joint_names[i], match, joint_name_pattern))
+      {
+        const int joint_index = std::stoi(match[1].str()) - 1;
+
+        if (joint_index >= 0 && joint_index < robot_positions.size())
+        {
+          robot_positions[joint_index] = context.joint_positions[static_cast<Eigen::Index>(i)];
+        }
+      }
+    }
+
     behaviour_state_ = Behaviours::JOINT_TARGET;
-    joint_target_.update(context.joint_positions.head(context.joint_positions.size() - 1));
+    joint_target_.update(robot_positions);
     rate_limiter_.reset();
     return true;
   }
