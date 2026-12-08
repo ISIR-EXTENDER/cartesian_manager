@@ -37,12 +37,12 @@ qontrol_explorer:
 
     command_max_linear_velocity: 0.4
     topic_max_linear_velocity: /explorer_user_interfaces/rqt_armcontrol/max_linear_speed
-    command_max_angular_velocity: 0.6
+    command_max_angular_velocity: 0.4
     topic_max_angular_velocity: /explorer_user_interfaces/rqt_armcontrol/max_angular_speed
     input_topic_name: /cartesian_command
     regularisation_weight: 1e-4
     topic_control_frame: /explorer_user_interfaces/rqt_armcontrol/control_frame_selection
-    joint_target_topic_name: /joint_target_command
+    joint_velocity_topic_name: /joint_velocity_command
     joint_target_task_weight: 100000.0
 
 cartesian_manager:
@@ -69,7 +69,7 @@ cartesian_manager:
       ee_vel: /ee_velocity
       ee_jac: /ee_jac
       joint_states: /joint_states
-      joint_target_command: /joint_target_command
+      joint_velocity_command: /joint_velocity_command
       joint_target_sliders: /joint_target_sliders
       output_command: /cartesian_command
       qontrol_controller_commands: /qontrol_controller/commands

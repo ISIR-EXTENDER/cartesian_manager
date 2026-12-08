@@ -93,9 +93,9 @@ cartesian_manager:
       default_value: "/joint_states"
       read_only: true
       description: "Topic carrying current joint positions."
-    joint_target_command:
+    joint_velocity_command:
       type: string
-      default_value: "/joint_target_command"
+      default_value: "/joint_velocity_command"
       read_only: true
       description: "Topic carrying joint velocity commands for the downstream QP controller."
     joint_target_sliders:

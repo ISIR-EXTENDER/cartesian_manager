@@ -23,7 +23,7 @@ namespace ros_cartesian_manager
   namespace
   {
     constexpr const char *kOutputCommandPublisher = "output_command"; // fit YAML params
-    constexpr const char *kJointTargetCommandPublisher = "joint_target_command";
+    constexpr const char *kJointVelocityCommandPublisher = "joint_velocity_command";
     constexpr const char *kStatusPublisher = "status";
     constexpr const char *kBehaviourPassthroughMode = "behaviour/passthrough";
     constexpr const char *kJointTargetModePrefix = "behaviour/joint_target/";
@@ -358,8 +358,8 @@ namespace ros_cartesian_manager
   {
     topic_manager_.addPublisher<geometry_msgs::msg::TwistStamped>(kOutputCommandPublisher,
                                                                   config_.topics.output_command);
-    topic_manager_.addPublisher<sensor_msgs::msg::JointState>(kJointTargetCommandPublisher,
-                                                              config_.topics.joint_target_command);
+    topic_manager_.addPublisher<sensor_msgs::msg::JointState>(kJointVelocityCommandPublisher,
+                                                              config_.topics.joint_velocity_command);
     topic_manager_.addPublisher<diagnostic_msgs::msg::DiagnosticStatus>(
         kStatusPublisher, "~/status", rclcpp::QoS(1).reliable().transient_local());
   }
@@ -699,14 +699,14 @@ namespace ros_cartesian_manager
     if (command)
     {
 
-      topic_manager_.publish(kJointTargetCommandPublisher,
+      topic_manager_.publish(kJointVelocityCommandPublisher,
                              jointVelocityTargetToMsg(*command, now()));
       return;
     }
 
     sensor_msgs::msg::JointState cancel_msg;
     cancel_msg.header.stamp = now();
-    topic_manager_.publish(kJointTargetCommandPublisher, cancel_msg);
+    topic_manager_.publish(kJointVelocityCommandPublisher, cancel_msg);
   }
 
   void CartesianManagerROS::publishStatus()

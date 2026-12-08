@@ -100,7 +100,7 @@ manager_core::Manager validates "home"
 cartesian_manager computes qdot = gain * fmod(target - current)
         |
         v
-CartesianManagerROS publishes /joint_target_command (JointState.velocity)
+CartesianManagerROS publishes /joint_velocity_command (JointState.velocity)
         |
         v
 qontrol_controller JointVelocity QP task moves toward the target
@@ -244,7 +244,7 @@ Default topics from `bringup/config/explorer_params.yaml`:
 | `/joint_states` | `sensor_msgs/msg/JointState` | input | Current joint state. |
 | `/joint_target_sliders` | `sensor_msgs/msg/Joy` | input | Slider activation and absolute joint-position targets. |
 | `/cartesian_command` | `geometry_msgs/msg/TwistStamped` | output | Cartesian velocity sent to `qontrol_controller`. |
-| `/joint_target_command` | `sensor_msgs/msg/JointState` | output | Joint names and commanded velocities sent to `qontrol_controller`. |
+| `/joint_velocity_command` | `sensor_msgs/msg/JointState` | output | Joint names and commanded velocities sent to `qontrol_controller`. |
 | `/cartesian_manager/status` | `diagnostic_msgs/msg/DiagnosticStatus` | output | Latched manager state: `geometric`, `behaviour`, `target` and enabled `inputs`, published on change. |
 
 ## Mode Requests
@@ -438,7 +438,7 @@ error is below `position_tolerance`. The node then publishes an empty
 `JointState` to cancel the downstream task and switches to passthrough.
 
 Each update publishes a `sensor_msgs/msg/JointState` on
-`/joint_target_command`:
+`/joint_velocity_command`:
 
 - `msg.name` contains the configured joint names.
 - `msg.velocity` contains the bounded target velocity for each joint.
@@ -471,7 +471,7 @@ configured target named `joint_sliders` is required for slider control.
 
 ## Relation To qontrol_controller
 
-`qontrol_controller` is expected to subscribe to `/cartesian_command` and `/joint_target_command`.
+`qontrol_controller` is expected to subscribe to `/cartesian_command` and `/joint_velocity_command`.
 
 The joint-target execution belongs there:
 
