@@ -183,18 +183,23 @@ namespace manager_core
       return JointVelocityCommand{};
     }
 
-    static const std::regex joint_name_pattern("joint_");
+    static const std::regex joint_name_pattern(R"(joint_(\d+))"); 
+
     Eigen::VectorXd robot_positions(context.joint_positions.size());
-    Eigen::Index joint_position_count = 0;
+
     for (std::size_t i = 0; i < context.joint_names.size(); ++i)
     {
-      if (std::regex_search(context.joint_names[i], joint_name_pattern))
+      std::smatch match;
+      if (std::regex_search(context.joint_names[i], match, joint_name_pattern))
       {
-        robot_positions[joint_position_count++] =
-            context.joint_positions[static_cast<Eigen::Index>(i)];
+        const int joint_index = std::stoi(match[1].str()) - 1; // get the index
+
+        if (joint_index >= 0 && joint_index < robot_positions.size())
+        {
+          robot_positions[joint_index] = context.joint_positions[static_cast<Eigen::Index>(i)];
+        }
       }
     }
-    robot_positions.conservativeResize(joint_position_count);
 
     Eigen::VectorXd target = active_target_.positions;
     JointVelocityCommand velocity_command;
