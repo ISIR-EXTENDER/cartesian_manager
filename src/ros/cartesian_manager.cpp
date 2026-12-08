@@ -73,7 +73,7 @@ namespace ros_cartesian_manager
              a.position_tolerance == b.position_tolerance &&
              a.orientation_tolerance == b.orientation_tolerance &&
              c.max_velocity == d.max_velocity && c.velocity_gain == d.velocity_gain &&
-             c.position_tolerance == d.position_tolerance && c.task_weight == d.task_weight;
+             c.position_tolerance == d.position_tolerance;
     }
 
     double stampSec(const builtin_interfaces::msg::Time &stamp, const double fallback_sec)
