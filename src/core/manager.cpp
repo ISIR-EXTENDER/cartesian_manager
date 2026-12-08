@@ -231,8 +231,12 @@ namespace manager_core
 
   bool Manager::setJointTarget(Eigen::VectorXd &joints, bool active, std::string *error)
   {
-    if (!active && joint_target_.activeTargetName() == "joint_sliders")
-      return joint_target_.setUnactive();
+    if (!active) {
+      if(joint_target_.activeTargetName() == "joint_sliders")
+        return joint_target_.setUnactive();
+      else
+        return false;
+    }
 
     if (!joint_target_.setActiveTarget("joint_sliders")) // try to setActiveTarget joint_sliders
       return false;
