@@ -97,7 +97,7 @@ Joint target flow:
 manager_core::Manager validates "home"
         |
         v
-cartesian_manager computes qdot = gain * remainder(target - current)
+cartesian_manager computes qdot = gain * fmod(target - current)
         |
         v
 CartesianManagerROS publishes /joint_target_command (JointState.velocity)
@@ -112,7 +112,7 @@ cartesian_manager cancels the task when complete, then returns to passthrough
 Slider flow:
 
 ```text
-/joint_target_sliders: sensor_msgs/JointState [Joy-style axes/buttons]
+/joint_target_sliders: sensor_msgs/Joy [Joy-style axes/buttons]
         |
         v
 button 0 = 1 activates the "joint_sliders" target
@@ -428,7 +428,7 @@ When `behaviour/joint_target/home` is received, `cartesian_manager` computes a j
 velocity command from the circular target error:
 
 ```text
-error[i] = remainder(target[i] - current[i], 2*pi)
+error[i] = fmod(target[i] - current[i], 2*pi)
 velocity[i] = velocity_gain * error[i]
 ```
 
@@ -476,7 +476,7 @@ configured target named `joint_sliders` is required for slider control.
 The joint-target execution belongs there:
 
 ```text
-q_error = remainder(q_target - q_current, 2*pi)
+q_error = fmod(q_target - q_current, 2*pi)
 qdot_target = clamp(normally, cartesian_manager velocity_gain * q_error)
 JointState.name[i] + JointState.velocity[i]
         |
