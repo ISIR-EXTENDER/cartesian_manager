@@ -358,8 +358,8 @@ namespace ros_cartesian_manager
   {
     topic_manager_.addPublisher<geometry_msgs::msg::TwistStamped>(kOutputCommandPublisher,
                                                                   config_.topics.output_command);
-    topic_manager_.addPublisher<sensor_msgs::msg::JointState>(kJointVelocityCommandPublisher,
-                                                              config_.topics.joint_velocity_command);
+    topic_manager_.addPublisher<sensor_msgs::msg::JointState>(
+        kJointVelocityCommandPublisher, config_.topics.joint_velocity_command);
     topic_manager_.addPublisher<diagnostic_msgs::msg::DiagnosticStatus>(
         kStatusPublisher, "~/status", rclcpp::QoS(1).reliable().transient_local());
   }
@@ -581,8 +581,8 @@ namespace ros_cartesian_manager
                    "jointTargetSlidersSubscriberCallback : Empty payload msg -> buttons");
       return;
     }
-    
-    if (msg.axes.size() != robot_context_.joint_names.size())
+
+    if (msg.axes.size() != robot_context_.joint_names.size() - 1)
     {
       RCLCPP_ERROR(get_logger(),
                    "jointTargetSlidersSubscriberCallback : Wrong size of payload msg -> axes");
@@ -644,8 +644,8 @@ namespace ros_cartesian_manager
     {
 
       // Read the name of the target and try to set activeTarget to it
-      std::string joint_target_name = normalized_mode_request.substr(
-          strlen(kJointTargetModePrefix)); // extract home or wrist_return from the normalized message
+      std::string joint_target_name = normalized_mode_request.substr(strlen(
+          kJointTargetModePrefix)); // extract home or wrist_return from the normalized message
 
       manager_.setJointTarget(joint_target_name, robot_context_);
       RCLCPP_INFO(get_logger(), "Target : %s", joint_target_name.c_str());

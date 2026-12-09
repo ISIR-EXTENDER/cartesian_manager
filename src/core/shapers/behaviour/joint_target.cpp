@@ -175,17 +175,10 @@ namespace manager_core
 
   JointVelocityCommand JointTarget::getJointVelocityCommand(const RobotContext &context)
   {
-    if (context.joint_names.size() != static_cast<std::size_t>(context.joint_positions.size()))
-    {
-      std::cout << "[ERROR] Joint names and positions size mismatch : "
-                << context.joint_names.size() << " != " << context.joint_positions.size()
-                << std::endl;
-      return JointVelocityCommand{};
-    }
-
     static const std::regex joint_name_pattern(R"(joint_(\d+))"); 
 
     Eigen::VectorXd robot_positions(context.joint_positions.size());
+    int joint_count = 0;
 
     for (std::size_t i = 0; i < context.joint_names.size(); ++i)
     {
@@ -196,10 +189,13 @@ namespace manager_core
 
         if (joint_index >= 0 && joint_index < robot_positions.size())
         {
+          joint_count++;
           robot_positions[joint_index] = context.joint_positions[static_cast<Eigen::Index>(i)];
         }
       }
     }
+
+    robot_positions.conservativeResize(joint_count);
 
     Eigen::VectorXd target = active_target_.positions;
     JointVelocityCommand velocity_command;
