@@ -245,6 +245,9 @@ namespace manager_core
       }
     }
 
+    if(robot_positions.size() != context.joint_names.size())
+      return false;
+
     behaviour_state_ = Behaviours::JOINT_TARGET;
     joint_target_.update(robot_positions);
     rate_limiter_.reset();
