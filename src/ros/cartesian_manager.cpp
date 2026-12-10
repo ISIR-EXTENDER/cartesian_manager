@@ -7,6 +7,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include <regex>
 
 #include "diagnostic_msgs/msg/diagnostic_status.hpp"
 #include "diagnostic_msgs/msg/key_value.hpp"
@@ -582,7 +583,29 @@ namespace ros_cartesian_manager
       return;
     }
 
-    if (msg.axes.size() != robot_context_.joint_names.size() - 1)
+    static const std::regex joint_name_pattern(R"(joint_(\d+))");
+
+    Eigen::VectorXd robot_positions(robot_context_.joint_positions.size());
+    int joint_count = 0;
+
+    for (std::size_t i = 0; i < robot_context_.joint_names.size(); ++i)
+    {
+      std::smatch match;
+      if (std::regex_search(robot_context_.joint_names[i], match, joint_name_pattern))
+      {
+        const int joint_index = std::stoi(match[1].str()) - 1; // get the index
+
+        if (joint_index >= 0 && joint_index < robot_positions.size())
+        {
+          joint_count++;
+          robot_positions[joint_index] = robot_context_.joint_positions[static_cast<Eigen::Index>(i)];
+        }
+      }
+    }
+
+    robot_positions.conservativeResize(joint_count);
+
+    if (msg.axes.size() != robot_positions.size())
     {
       RCLCPP_ERROR(get_logger(),
                    "jointTargetSlidersSubscriberCallback : Wrong size of payload msg -> axes");
