@@ -43,6 +43,7 @@ qontrol_explorer:
     regularisation_weight: 1e-4
     topic_control_frame: /explorer_user_interfaces/rqt_armcontrol/control_frame_selection
     joint_velocity_topic_name: /joint_velocity_command
+    joint_velocity_command_timeout_sec: 0.2
     joint_target_task_weight: 100000.0
 
 cartesian_manager:
