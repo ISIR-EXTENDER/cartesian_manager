@@ -31,7 +31,9 @@ namespace ros_cartesian_manager
     std::string ee_vel;
     std::string ee_jac;
     std::string joint_states;
-    std::string joint_target_command;
+    std::string joint_velocity_command;
+    std::string joint_target_sliders;
+    std::string qontrol_controller_commands;
   };
 
   /**

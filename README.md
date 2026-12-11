@@ -7,9 +7,9 @@ It has two jobs:
 1. Collect Cartesian velocity inputs, such as joystick, tablet, and visual-servoing commands.
 2. Apply the selected command mode, then publish either:
    - a shaped Cartesian velocity command for QP Cartesian control, or
-   - a named joint-position target command for QP joint-target control.
+   - a bounded joint-velocity command for QP joint-target control.
 
-The package deliberately keeps robot control authority in `qontrol_controller`. In particular, joint targets are not executed directly here. `cartesian_manager` only selects and publishes the target. `qontrol_controller` converts the joint error to a bounded joint velocity task inside its QP.
+The package deliberately keeps robot control authority in `qontrol_controller`. Named targets and slider targets are converted to joint velocities here; `qontrol_controller` receives those velocities, enables the joint-velocity QP task, and applies the rest of the controller constraints.
 
 ## Package Layout
 
@@ -97,16 +97,36 @@ Joint target flow:
 manager_core::Manager validates "home"
         |
         v
-CartesianManagerROS publishes /joint_target_command sensor_msgs/JointState once
+cartesian_manager computes qdot = gain * fmod(target - current)
+        |
+        v
+CartesianManagerROS publishes /joint_velocity_command (JointState.velocity)
         |
         v
 qontrol_controller JointVelocity QP task moves toward the target
         |
         v
-cartesian_manager immediately returns to passthrough
+cartesian_manager cancels the task when complete, then returns to passthrough
 ```
 
-This one-shot dispatch is important. `cartesian_manager` must not stay in `joint_target` mode forever, otherwise it would keep publishing zero Cartesian velocity and joystick control would never resume.
+Slider flow:
+
+```text
+/joint_target_sliders: sensor_msgs/Joy [Joy-style axes/buttons]
+        |
+        v
+button 0 = 1 activates the "joint_sliders" target
+axes hold absolute target positions
+        |
+        v
+cartesian_manager computes and publishes joint velocities continuously
+        |
+        v
+button 0 = 0 or target tolerance reached
+        |
+        v
+publish empty JointState and resume passthrough
+```
 
 ## Build
 
@@ -222,8 +242,9 @@ Default topics from `bringup/config/explorer_params.yaml`:
 | `/ee_velocity` | `geometry_msgs/msg/TwistStamped` | input | Current end-effector velocity from `qontrol_controller`. |
 | `/ee_jac` | `std_msgs/msg/Float64MultiArray` | input | Current end-effector Jacobian. |
 | `/joint_states` | `sensor_msgs/msg/JointState` | input | Current joint state. |
+| `/joint_target_sliders` | `sensor_msgs/msg/Joy` | input | Slider activation and absolute joint-position targets. |
 | `/cartesian_command` | `geometry_msgs/msg/TwistStamped` | output | Cartesian velocity sent to `qontrol_controller`. |
-| `/joint_target_command` | `sensor_msgs/msg/JointState` | output | Named joint-position target sent to `qontrol_controller`. |
+| `/joint_velocity_command` | `sensor_msgs/msg/JointState` | output | Joint names and commanded velocities sent to `qontrol_controller`. |
 | `/cartesian_manager/status` | `diagnostic_msgs/msg/DiagnosticStatus` | output | Latched manager state: `geometric`, `behaviour`, `target` and enabled `inputs`, published on change. |
 
 ## Mode Requests
@@ -380,7 +401,11 @@ are also rejected, while valid quaternions are normalized. Named YAML targets an
 
 ## Joint Targets
 
-Named joint targets are configured under:
+Joint targets support both named configurations and live slider positions.
+
+### Named targets
+
+Configure named joint targets under:
 
 ```yaml
 cartesian_manager:
@@ -388,33 +413,84 @@ cartesian_manager:
     behaviours:
       joint_targets:
         joint_names: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6]
-        target_names: [home]
-        positions: [2.5, 0.3, -2.4, 2.97, 1.2, -0.5]
+        target_names: [home, wrist_return, joint_sliders]
+        positions: [2.5, 0.3, -2.4, 2.97, 1.2, -0.5,
+                    0.0, -0.3, 2.1, 0.0, 0.9, 0.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        velocity_gain: 4.0
+        max_velocity: 0.1
+        position_tolerance: 0.0001
 ```
 
 `positions` is flattened in `target_names` order. If there are 6 joints and 2 targets, the array must contain 12 values.
 
-When `behaviour/joint_target/home` is received, the node publishes:
+When `behaviour/joint_target/home` is received, `cartesian_manager` computes a joint
+velocity command from the circular target error:
 
-- `msg.name = joint_names`
-- `msg.position = positions for home`
+```text
+error[i] = fmod(target[i] - current[i], 2*pi)
+velocity[i] = velocity_gain * error[i]
+```
 
-on `/joint_target_command`.
+The resulting vector is scaled to the `max_velocity` Euclidean norm if it
+exceeds that limit. A target is complete when the infinity norm of the circular
+error is below `position_tolerance`. The node then publishes an empty
+`JointState` to cancel the downstream task and switches to passthrough.
+
+Each update publishes a `sensor_msgs/msg/JointState` on
+`/joint_velocity_command`:
+
+- `msg.name` contains the configured joint names.
+- `msg.velocity` contains the bounded target velocity for each joint.
+- an empty `msg.name` and `msg.velocity` cancels the active joint-velocity task.
+
+### Slider-based position control
+
+The reserved target name `joint_sliders` accepts live absolute joint positions
+from `/joint_target_sliders`. This topic is `sensor_msgs/msg/Joy` for compatibility
+with the slider input UI:
+
+- `buttons[0] == 1` activates joint-slider control.
+- `buttons[0] == 0` deactivates it.
+- `axes[i]` is the target position of the corresponding configured joint.
+
+The slider axis count must match the configured joint count. The callback uses
+the same velocity-gain, maximum-velocity, and position-tolerance parameters as
+named joint targets. Because slider positions are updated on every message,
+the target can be changed while the robot is moving.
+
+Example payload:
+
+```bash
+ros2 topic pub --once /joint_target_sliders sensor_msgs/msg/Joy \
+  "{axes: [0.0, -0.3, 2.1, 0.0, 0.9, 0.0], buttons: [1]}"
+```
+
+Send the same topic with `buttons: [0]` to return control to passthrough. A
+configured target named `joint_sliders` is required for slider control.
 
 ## Relation To qontrol_controller
 
-`qontrol_controller` is expected to subscribe to `/cartesian_command` and `/joint_target_command`.
+`qontrol_controller` is expected to subscribe to `/cartesian_command` and `/joint_velocity_command`.
 
 The joint-target execution belongs there:
 
 ```text
-q_error = q_target - q_current
-qdot_target = joint_target_gain * q_error
-qdot_target is clamped by joint_target_max_velocity
-qdot_target is sent to a Qontrol Task::JointVelocity
+q_error = fmod(q_target - q_current, 2*pi)
+qdot_target = clamp(normally, cartesian_manager velocity_gain * q_error)
+JointState.name[i] + JointState.velocity[i]
+        |
+        v
+qontrol Task::JointVelocity target velocity
 ```
 
-This keeps joint limits and QP constraints active while moving to a target.
+`cartesian_manager` now owns the position-error calculation and publishes
+`JointState.velocity`; `qontrol_controller` does not consume
+`JointState.position` for this feature. `qontrol_controller` maps the incoming
+names to its selected joints, validates name/count consistency, activates the
+joint-velocity task weight while commands are active, and leaves the QP joint
+limits and constraints active. The `joint_target_task_weight` parameter controls
+the task weight in the QP.
 
 ## Development Notes
 
