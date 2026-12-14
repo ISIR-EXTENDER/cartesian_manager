@@ -214,12 +214,15 @@ At a calculation, use `h = max(period, ceil(1000/rate)/1000)`.
 - At neutral without a joint target, `v_des = 0`. The correction remains
   active and is excluded from reference integration.
 
-The manager publishes a zero Cartesian command when no operator input is active.
-A joint target such as `home` can therefore run without an active joystick.
-Qontrol waits for a valid Cartesian stream before starting a target. If that
-stream expires, Qontrol cancels the target, stops the desired velocity and
-continues tracking the current joint reference. Request a cancelled target
-again to continue towards it.
+In passthrough, the manager publishes a zero Cartesian command when no operator
+input is active. During a joint target such as `home`, it publishes timestamped
+velocities on `/joint_velocity_command` instead. The joint stream lets `home`
+run with the joystick at neutral. In both profiles, Qontrol discards joint
+commands that are already expired and uses only the remaining time on valid
+commands. The Cartesian and joint streams have independent timeouts. In the
+velocity profile, expiration of the active stream or explicit cancellation of
+the joint task stops the desired velocity and leaves tracking of the current
+joint reference active.
 
 The Kortex driver opens TCP and UDP sessions, enters low-level servoing with
 zero velocities at the measured pose, and verifies all seven actuator modes.
@@ -241,6 +244,7 @@ velocity control after a lockout.
 | `joint_tracking_gain_s_inv` | `5.0` s⁻¹ |
 | `joint_tracking_max_correction_rad_s` | `1.4` rad/s |
 | `cartesian_command_timeout_ms` | `100` ms |
+| `joint_velocity_command_timeout_sec` | `0.2` s |
 | `qontrol_result_timeout_ms` | `125` ms |
 | `cyclic_udp_timeout_ms` | `4` ms |
 
@@ -525,7 +529,9 @@ Each update publishes a `sensor_msgs/msg/JointState` on
 
 - `msg.name` contains the configured joint names.
 - `msg.velocity` contains the bounded target velocity for each joint.
-- an empty `msg.name` and `msg.velocity` cancels the active joint-velocity task.
+- `msg.header.stamp` carries the manager's ROS time at publication.
+- an empty set of names, velocities and positions cancels the active
+  joint-velocity task.
 
 ### Slider-based position control
 
